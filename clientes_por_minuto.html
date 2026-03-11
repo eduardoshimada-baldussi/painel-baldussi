@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Relatório Clientes por Minuto</title>
+    <meta charset="UTF-8">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+    <style>
+        main {
+        display: flex;
+        flex-direction: column; /* Coluna: topo com filtros e gráfico abaixo */
+        height: 100vh;          /* Ocupa 100% da viewport */
+        margin: 0;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        .painel-superior {
+            display: flex;
+            align-items: center;   /* alinha verticalmente */
+            gap: 15px;             /* espaço entre menu e logo */
+            padding-left: 20px;
+            background: linear-gradient(to right, #002667, #974205);
+            height: 60px;
+        }
+
+        .painel-superior img{
+            width:100px;
+        }
+
+        .ham-menu{
+            display:flex;
+            align-items:center;
+        }
+        
+        /* Gráfico */
+        .painel-direito{
+            height: 80%;
+        }
+
+        #graficoDuracao {
+            width: 100%;
+            /* height: 580px; */
+        }
+
+        #filtrosClientes {
+            margin-top: 20px;
+            margin-left:10px;
+            max-height: 100px;
+            overflow-y: auto;
+            border-top: 1px solid #ddd;
+            padding-top: 10px;
+            color: rgb(0, 0, 0);
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        /* Filtros */
+        #formConsulta{
+            padding-top: 15px;
+        }
+
+        #dataInicial, #dataFinal{ /* Trata o botão por si */
+            font-size: 16px;
+            font-family:Lufga Family;
+            border-radius: 10px;
+            width:90%;
+            height:30px;
+            text-align:center;
+        }
+         
+        .datas-container {
+            display: flex;
+            align-items: center;
+            padding-left: 50px;
+        }
+
+        .campo-data {
+            display: flex;
+        }
+                
+        .campo-data input {
+            width: 160px;
+            height: 32px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        /* Botões */
+        .btnContainer{
+            display: flex;
+            gap: 10px;
+        }
+
+        .btnExportCSV {
+            background-color:#44c767;
+            border-radius:14px;
+            border:1px solid #18ab29;
+            display:inline-block;
+            cursor:pointer;
+            color:#ffffff;
+            font-family:Arial;
+            font-size:14px;
+            width:70px;
+            height:40px;
+            text-decoration:none;
+            text-shadow:0px 1px 0px #2f6627;
+        }
+        .btnExportCSV:hover {
+            background-color:#5cbf2a;
+        }
+        .btnExportCSV:active {
+            position:relative;
+            top:1px;
+        }
+
+        .btnConsultar {
+            background-color:#0d54da;
+            border-radius:14px;
+            border:1px solid #1e61df;
+            display:inline-block;
+            cursor:pointer;
+            color:#ffffff;
+            width:70px;
+            height:40px;
+            font-family:Arial;
+            font-size:14px;
+            text-decoration:none;
+            text-shadow:0px 1px 0px #1e61df;
+        }
+        .btnConsultar:hover {
+            background-color:#1245a3;
+        }
+        .btnConsultar:active {
+            position:relative;
+            top:1px;
+        }
+
+        .dropdown-clientes{
+            position: relative;
+            padding-left: 10px;
+        }
+
+        .dropdown-btn{
+            height: 35px;
+            padding: 0 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+            background: white;
+        }
+
+        .dropdown-lista{
+            display: none;
+            position: absolute;
+            top: 40px;
+            left: 0;
+            background: white;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            overflow-y: auto;
+            width: 520px;
+            padding: 10px;
+            z-index: 100;
+            max-height: 600px; /* aumente aqui */
+        }
+
+        .dropdown-clientes.ativo .dropdown-lista{
+            display: block;
+        }
+
+        /* ESTILIZANDO BARRA DE ROLAGEM */
+        #filtrosClientes::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        #filtrosClientes::-webkit-scrollbar-track {
+            background: #ffffff;
+        }
+
+        #filtrosClientes::-webkit-scrollbar-thumb {
+            background: #1245a3;
+            border-radius: 8px;
+        }
+
+        /* MENU HAMBURGUER */
+        nav { 
+            padding: 1.5rem 2rem; 
+            background-color: transparent; 
+            color: #fff; 
+        }
+
+        #check{
+            display:none;
+        }
+
+        .checkbtn { 
+            font-size: 1.5rem; 
+            color: rgb(0, 0, 0); 
+            cursor: pointer; 
+        }
+
+        .dropbtn {
+        background-color: transparent;
+        color: white;
+        padding: 16px;
+        font-size: 16px;
+        border: none;
+        }
+
+        .dropdown {
+        position: relative;
+        display: inline-block;
+        }
+
+        .dropdown-content {
+        display: none;
+        position: absolute;
+        background-color: #f1f1f1;
+        min-width: 160px;
+        box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+        z-index: 1;
+        }
+
+        .dropdown-content a {
+        color: black;
+        padding: 12px 16px;
+        text-decoration: none;
+        display: block;
+        }
+
+        .dropdown-content a:hover {background-color: #ddd;}
+
+        .dropdown:hover .dropdown-content {display: block;}
+
+        .dropdown:hover .dropbtn {background-color: #031c48;}
+
+        @keyframes girar {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+        }
+
+        .girando-alternado {
+        animation: girar 1s linear infinite;
+        transform-origin: center middle;
+        }
+
+        #pesquisar-clientes{
+            border-radius: 5px;
+        }
+
+
+    </style>
+</head>
+<body>
+
+<main>
+
+    <!-- COLUNA ESQUERDA -->
+    <div class="painel-superior">
+        <!-- Menu -->
+        <nav class="ham-menu"> 
+            <div class="dropdown">
+            <button class="dropbtn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-list" viewBox="0 0 16 16">
+                <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/>
+                </svg>
+            </button>
+            <div class="dropdown-content">
+                <a href="index.html">Home</a>
+                <a href="clientes_por_minuto.html">Clientes por Minuto</a>
+            </div>
+            </div>
+        </nav>
+
+        <img src="./png/baldussi-logo-BRANCA.png">
+
+    </div>
+
+    <form id="formConsulta">
+        <div class="datas-container">
+            <div class="campo-data">
+                <input type="text" id="dataInicial" placeholder="📆 Data Inicial" required>
+            </div>
+
+            <div class="campo-data">
+                <input type="text" id="dataFinal" placeholder="📆 Data Final" required>
+            </div>
+
+            <div class="btnContainer">
+
+                <button class="btnConsultar" type="submit" id="btnConsultar">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-search" viewBox="0 0 16 16">
+                    <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/>
+                    </svg>
+                    <span class="spinner"></span>
+                </button>
+
+                <button class="btnExportCSV" id="btnExportCSV" type="button">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-filetype-xlsx" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M14 4.5V11h-1V4.5h-2A1.5 1.5 0 0 1 9.5 3V1H4a1 1 0 0 0-1 1v9H2V2a2 2 0 0 1 2-2h5.5zM7.86 14.841a1.13 1.13 0 0 0 .401.823q.195.162.479.252.284.091.665.091.507 0 .858-.158.355-.158.54-.44a1.17 1.17 0 0 0 .187-.656q0-.336-.135-.56a1 1 0 0 0-.375-.357 2 2 0 0 0-.565-.21l-.621-.144a1 1 0 0 1-.405-.176.37.37 0 0 1-.143-.299q0-.234.184-.384.188-.152.513-.152.214 0 .37.068a.6.6 0 0 1 .245.181.56.56 0 0 1 .12.258h.75a1.1 1.1 0 0 0-.199-.566 1.2 1.2 0 0 0-.5-.41 1.8 1.8 0 0 0-.78-.152q-.44 0-.777.15-.336.149-.527.421-.19.273-.19.639 0 .302.123.524t.351.367q.229.143.54.213l.618.144q.31.073.462.193a.39.39 0 0 1 .153.326.5.5 0 0 1-.085.29.56.56 0 0 1-.255.193q-.168.07-.413.07-.176 0-.32-.04a.8.8 0 0 1-.249-.115.58.58 0 0 1-.255-.384zm-3.726-2.909h.893l-1.274 2.007 1.254 1.992h-.908l-.85-1.415h-.035l-.853 1.415H1.5l1.24-2.016-1.228-1.983h.931l.832 1.438h.036zm1.923 3.325h1.697v.674H5.266v-3.999h.791zm7.636-3.325h.893l-1.274 2.007 1.254 1.992h-.908l-.85-1.415h-.035l-.853 1.415h-.861l1.24-2.016-1.228-1.983h.931l.832 1.438h.036z"/>
+                    </svg>
+                </button>
+
+            </div>
+
+            <!-- SELECT CLIENTES -->
+            <div class="dropdown-clientes" style="display: none;">
+                <button type="button" class="dropdown-btn">
+                    Selecionar clientes ▼
+                </button>
+                <div class="dropdown-lista" id="filtrosClientes" style="height: 400px; max-height:400px;">
+                    <input type="text" id="pesquisar-clientes" placeholder="Pesquisar">
+                    <!-- checkboxes serão inseridos aqui pelo JS -->
+                </div>
+            </div>
+
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-arrow-repeat" id="refresh" viewBox="0 0 16 16" style="margin-left:15px;">
+                <path d="M11.534 7h3.932a.25.25 0 0 1 .192.41l-1.966 2.36a.25.25 0 0 1-.384 0l-1.966-2.36a.25.25 0 0 1 .192-.41m-11 2h3.932a.25.25 0 0 0 .192-.41L2.692 6.23a.25.25 0 0 0-.384 0L.342 8.59A.25.25 0 0 0 .534 9"/>
+                <path fill-rule="evenodd" d="M8 3c-1.552 0-2.94.707-3.857 1.818a.5.5 0 1 1-.771-.636A6.002 6.002 0 0 1 13.917 7H12.9A5 5 0 0 0 8 3M3.1 9a5.002 5.002 0 0 0 8.757 2.182.5.5 0 1 1 .771.636A6.002 6.002 0 0 1 2.083 9z"/>
+            </svg>
+
+        </div>
+    </form>
+
+    <!-- COLUNA DIREITA -->
+    <div class="painel-direito">
+        <canvas id="graficoDuracao"></canvas>
+    </div>
+
+</main>
+
+<script>
+
+const dropdown = document.querySelector(".dropdown-clientes");
+const btn = document.querySelector(".dropdown-btn");
+
+btn.addEventListener("click", () => {
+    dropdown.classList.toggle("ativo");
+});
+
+document.addEventListener("click", function(e){
+    if(!dropdown.contains(e.target)){
+        dropdown.classList.remove("ativo");
+    }
+});
+
+let grafico = null;
+let dadosGlobais = [];
+
+document.getElementById("formConsulta").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const svgIcon = document.getElementById("refresh");
+
+    svgIcon.classList.add("girando-alternado");
+
+    requestAnimationFrame(async () => {
+        try {
+
+            const dataInicial = document.getElementById("dataInicial").value.split("-").reverse().join("/");
+            const dataFinal = document.getElementById("dataFinal").value.split("-").reverse().join("/");
+
+            const response = await fetch("https://gentle-glitter-c5b6.eduardo-shimada.workers.dev/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ data_inicial: dataInicial, data_final: dataFinal })
+            });
+
+            const dados = await response.json();
+            dadosGlobais = dados;
+
+            criarCheckboxes(dados);
+            document.querySelector(".dropdown-clientes").style.display = "block";
+            atualizarGrafico();
+
+        } catch (err) {
+            console.error(err);
+        } finally {
+
+            svgIcon.classList.remove("girando-alternado");
+
+        }
+    });
+});
+
+
+function duracaoParaSegundos(hhmmss) {
+    if (!hhmmss) return 0;
+    const partes = hhmmss.split(":");
+    if (partes.length !== 3) return 0;
+    const [h, m, s] = partes.map(Number);
+    return h * 3600 + m * 60 + s;
+}
+
+function segundosParaHHMMSS(totalSegundos) {
+    const h = Math.floor(totalSegundos / 3600);
+    const m = Math.floor((totalSegundos % 3600) / 60);
+    const s = totalSegundos % 60;
+
+    const hh = h.toString().padStart(2, "0");
+    const mm = m.toString().padStart(2, "0");
+    const ss = s.toString().padStart(2, "0");
+
+    return `${hh}:${mm}:${ss}`;
+}
+
+function criarCheckboxes(dados){
+    const container = document.getElementById("filtrosClientes");
+    container.innerHTML = "";
+
+    const clientesUnicos = [...new Set(dados.map(d => d.cliente_nome))];
+
+
+    const labelTodos = document.createElement("label");
+    labelTodos.style.display = "block";
+    labelTodos.style.fontWeight = "bold";
+
+    const pesquisarCliente = document.createElement("input");
+    pesquisarCliente.type = "text";
+    pesquisarCliente.id = "pesquisar-clientes";
+    pesquisarCliente.placeholder = "Pesquisar cliente...";
+    pesquisarCliente.style.width = "100%";
+    pesquisarCliente.style.marginBottom = "10px";
+
+    pesquisarCliente.addEventListener("input", function(){
+
+        const termo = this.value.toLowerCase();
+
+        // const clientes = container.querySelectorAll("label");
+        const clientes = container.querySelectorAll("label:not(:first-child)");
+
+        clientes.forEach(label => {
+
+            if(label.textContent.toLowerCase().includes(termo)){
+                label.style.display = "block";
+            } else {
+                label.style.display = "none";
+            }
+
+        });
+
+    });
+
+    const checkboxTodos = document.createElement("input");
+    checkboxTodos.type = "checkbox";
+    checkboxTodos.id = "selecionarTodos";
+
+    checkboxTodos.addEventListener("change", function(){
+        const todosCheckboxes = document.querySelectorAll(".cliente-checkbox");
+        todosCheckboxes.forEach(cb => cb.checked = checkboxTodos.checked);
+        atualizarGrafico();
+    });
+
+
+    labelTodos.appendChild(pesquisarCliente);
+    labelTodos.appendChild(checkboxTodos);
+    labelTodos.appendChild(document.createTextNode(" Selecionar todos"));
+    container.appendChild(labelTodos);
+
+    container.appendChild(document.createElement("hr")); // linha separadora
+
+    clientesUnicos.forEach(cliente => {
+        const label = document.createElement("label");
+        label.style.display = "block";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = cliente;
+        checkbox.classList.add("cliente-checkbox");
+
+
+        checkbox.addEventListener("change", function(){
+            const todosMarcados = [...document.querySelectorAll(".cliente-checkbox")].every(cb => cb.checked);
+            document.getElementById("selecionarTodos").checked = todosMarcados;
+
+            atualizarGrafico();
+        });
+
+        label.appendChild(checkbox);
+        label.appendChild(document.createTextNode(" " + cliente));
+
+        container.appendChild(label);
+    });
+}
+
+function atualizarGrafico() {
+
+    const checkboxes = document.querySelectorAll(".cliente-checkbox:checked");
+    const clientesSelecionados = [...checkboxes].map(cb => cb.value);
+
+    const dadosFiltrados = dadosGlobais.filter(d =>
+        clientesSelecionados.includes(d.cliente_nome)
+    );
+
+
+    function duracaoParaSegundos(hhmmss) {
+        if (!hhmmss) return 0;
+        const partes = hhmmss.split(":");
+        if (partes.length !== 3) return 0;
+        const [h, m, s] = partes.map(Number);
+        return h * 3600 + m * 60 + s;
+    }
+
+    const agrupado = {};
+
+    dadosFiltrados.forEach(item => {
+        const data = item.data.split(" ")[0]; 
+        const cliente = item.cliente_nome;
+        const chave = cliente + "_" + data;
+
+        if (!agrupado[chave]) {
+            agrupado[chave] = {
+                cliente: cliente,
+                data: data,
+                total: 0
+            };
+        }
+
+        agrupado[chave].total += duracaoParaSegundos(item.duracao);
+    });
+
+    const dadosAgrupados = Object.values(agrupado);
+
+    const datasUnicas = [...new Set(dadosAgrupados.map(d => d.data))].sort();
+
+    const datasets = [];
+
+    clientesSelecionados.forEach((cliente, index) => {
+
+        const dadosCliente = datasUnicas.map(data => {
+            const registro = dadosAgrupados.find(d =>
+                d.cliente === cliente && d.data === data
+            );
+            return registro ? registro.total : 0; 
+        });
+
+        datasets.push({
+            label: cliente,
+            data: dadosCliente,
+            borderColor: gerarCor(index),
+            backgroundColor: gerarCor(index),
+            borderWidth: 2,
+            tension: 0.2
+        });
+    });
+
+    if (grafico) {
+        grafico.destroy();
+    }
+
+    grafico = new Chart(document.getElementById("graficoDuracao"), {
+        type: "bar",
+        data: {
+            labels: datasUnicas,
+            datasets: datasets
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: {
+                    title: { display: true, text: "Data Final" }
+                },
+                y: {
+                    title: { display: true, text: "Duração" },
+                    ticks: {
+                        callback: function(value) {
+                            return segundosParaHHMMSS(value);
+                        }
+                    }
+                }
+            },
+        plugins: {
+            tooltip: {
+                callbacks: {
+
+                    title: function() {
+                        return ''; 
+                    },
+
+                    label: function(context) {
+
+                        const label = context.dataset.label || '';
+                        const value = context.raw;
+
+                        const duracao = segundosParaHHMMSS(value);
+                        const minutos = (value / 60).toFixed(2);
+
+                        return [
+                            'Cliente: ' + label,
+                            'Duração: ' + duracao + ' (' + minutos + 'min)'
+                        ];
+                    }
+                }
+            }
+        }
+        }
+    });
+}
+
+function gerarCor(index) {
+    const cores = [
+        "#1abc9c", "#3498db", "#9b59b6",
+        "#e74c3c", "#f39c12", "#2ecc71",
+        "#34495e", "#e67e22", "#16a085"
+    ];
+    return cores[index % cores.length];
+}
+
+document.getElementById("btnExportCSV").addEventListener("click", function() {
+
+    const dataInicial = document.getElementById("dataInicial").value;
+    const dataFinal = document.getElementById("dataFinal").value;
+
+    const checkboxes = document.querySelectorAll(".cliente-checkbox:checked");
+    const clientesSelecionados = [...checkboxes].map(cb => cb.value);
+
+    const dadosFiltrados = dadosGlobais.filter(d =>
+        clientesSelecionados.includes(d.cliente_nome)
+    );
+
+    const agrupado = {};
+
+    dadosFiltrados.forEach(item => {
+
+        const cliente = (item.cliente_nome || "").trim();
+        const data = (item.data || "").split(" ")[0].trim();
+
+        const chave = cliente + "_" + data;
+
+        if (!agrupado[chave]) {
+            agrupado[chave] = { cliente, data, totalSegundos: 0 };
+        }
+
+        const partes = (item.duracao || "00:00:00").split(":").map(Number);
+        const segundos = partes[0]*3600 + partes[1]*60 + partes[2];
+
+        agrupado[chave].totalSegundos += segundos;
+    });
+
+    const linhas = [];
+
+    Object.values(agrupado).forEach(item => {
+
+        const duracao = segundosParaHHMMSS(item.totalSegundos);
+        const minutos = Number((item.totalSegundos / 60).toFixed(2));
+
+        linhas.push({
+            "Cliente": item.cliente,
+            "Data Inicial": dataInicial,
+            "Data Final": dataFinal,
+            "Duração (HH:MM:SS)": duracao,
+            "Minutos": minutos
+        });
+    });
+
+    const ws = XLSX.utils.json_to_sheet(linhas);
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Relatório");
+
+    XLSX.writeFile(wb, "Relatorio_DuracaoTotal_Clientes.xlsx");
+
+});
+
+
+
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/pt.js"></script>
+
+<script>
+flatpickr("#dataInicial", {
+    dateFormat: "d/m/Y",
+    locale: "pt",
+    allowInput: true
+});
+flatpickr("#dataFinal", {
+    dateFormat: "d/m/Y",
+    locale: "pt"
+});
+</script>
+
+</body>
+</html>
